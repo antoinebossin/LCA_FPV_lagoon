@@ -1,0 +1,14 @@
+# Python 3.11
+# LCA framework
+brightway2
+lca_algebraic
+parasol_lca        # parameterised PV manufacturing inventory (Besseau et al., 2023)
+# Sensitivity analysis
+SALib
+# Scientific stack
+numpy
+pandas
+matplotlib
+openpyxl           # Excel export of result tables
+# Notebook
+jupyter

@@ -1,128 +1,123 @@
-# ACV_propre — version figée du modèle
+# LCA_FPV_lagoon — life cycle assessment of a floating PV demonstrator on a coral lagoon
 
-Analyse du cycle de vie d'une plateforme photovoltaïque flottante installée sur
-le lagon de Ra'iātea, Polynésie française. Ce dossier reproduit les chiffres de
-l'article et rien d'autre.
+Parameterised, cradle-to-grave life cycle assessment model of the floating
+photovoltaic (FPV) demonstrator installed in the lagoon of Raʻiātea, French
+Polynesia (four experimental platforms: SH81, SH51, SH81-UV, SH51-UV).
 
----
+This repository reproduces the results of the article:
 
-## Ce que ce dossier est, et ce qu'il n'est pas
+> A. Bossin, A. Cue Gonzalez, M. Marchand-Lasserre, E. Drahi, S. Planes, M. Adgé.
+> *Beyond the carbon footprint: the first life cycle assessment of a floating
+> photovoltaic demonstrator on a coral lagoon.* Submitted to Sustainable Energy
+> Technologies and Assessments (2026).
 
-`acv_lagon/` à la racine du projet reste le **dossier de travail**. Il garde ses
-soixante-cinq sauvegardes `*.avant_*`, son historique et ses expérimentations,
-et c'est lui qu'il faut modifier.
-
-Ce dossier-ci est une **copie figée**. Les vingt-sept modules y sont identiques
-à ceux du dossier de travail au 6 octobre 2026 ; seuls ont été écartés les
-sauvegardes, le cache `__pycache__`, le dossier `_a_supprimer/` et
-`brancher_chantier.py`, un correctif à usage unique déjà appliqué. **Rien n'a
-été réécrit** : modifier le modèle ici ne servirait qu'à faire diverger les deux
-copies.
-
-Il existe pour deux raisons : disposer d'une version dont on sait qu'elle
-produit les chiffres publiés, et pouvoir déposer quelque chose de lisible à côté
-de l'article.
+Functional unit: 1 kWh of net electricity delivered to the Raʻiātea grid.
+Impact assessment: EF v3.1 (16 midpoint categories) and ReCiPe 2016 v1.03
+endpoint (H). Background database: ecoinvent 3.11 cut-off.
 
 ---
 
-## Lancer
+## Contents
 
 ```
-ACV_propre/
-├── acv_lagon/        27 modules
-├── ACV_main.ipynb    le carnet, dans l'ordre de l'article
-└── README.md
+├── ACV_main.ipynb          main notebook, executed (outputs of the run used in the article)
+├── acv_lagon/              the LCA model (29 Python modules)
+├── yield_reconstruction/   scripts behind the specific yield (Appendix S1)
+├── requirements.txt
+├── CITATION.cff
+└── LICENSE                 Apache License 2.0
 ```
 
-Ouvrir `ACV_main.ipynb` et exécuter dans l'ordre. Le carnet localise `acv_lagon/`
-tout seul en remontant l'arborescence, il n'y a pas de chemin à régler.
+Code comments and console messages are in French; function names, figure
+labels and exported tables are in English.
 
-**Le noyau doit être celui du projet** (Python 3.11). Depuis un noyau plus
-ancien, l'import de brightway2 échoue sur « unsupported pickle protocol: 5 »,
-message dont la vraie cause est le choix du noyau. La première cellule le
-vérifie et s'arrête proprement.
+### `acv_lagon/` — the model
 
-**Compter une trentaine de minutes** pour le carnet complet. Le Monte-Carlo à
-500 000 tirages (§ 6) et les transpositions territoriales (§ 12) dominent ; les
-cellules coûteuses portent un avertissement.
+Built on [brightway2](https://github.com/brightway-lca/brightway2) and
+[lca_algebraic](https://github.com/oie-mines-paristech/lca_algebraic); the
+photovoltaic manufacturing inventory reuses the parameterised bricks of
+`parasol_lca` (Besseau et al., 2023). One file per inventory item:
 
-### Il faut aussi
-
-- un projet Brightway contenant **ecoinvent 3.11 cut-off**, la méthode
-  **EF v3.1** et **ReCiPe 2016 v1.03 endpoint (H)** ;
-- `lca_algebraic`, `brightway2`, `pandas`, `matplotlib`, `numpy` ;
-- `parasol_lca` pour l'inventaire de fabrication photovoltaïque.
-
-La base ecoinvent est sous licence et ne peut pas être redistribuée. Les
-identifiants d'activité utilisés sont listés dans le Supporting Information de
-l'article, de sorte qu'un détenteur de licence puisse reconstruire le modèle.
-
----
-
-## Le carnet, section par section
-
-| § du carnet | Produit | Dans l'article |
-|---|---|---|
-| 1–3 | initialisation, modèle, quatre configurations | § 2 |
-| 4 | résultat principal, dégradation, incertitude | § 3.1, tableaux 2 et 3, figure 4 |
-| 5 | contribution par poste | § 3.2, figures 5 et 7, tableau 4 |
-| 6 | Monte-Carlo, tornado, élasticités | § 2.6 et § 3.2, annexe S3 |
-| 7 | fin de vie, sept modalités | § 2.5 et § 3.5, figure 11 |
-| 8 | aluminium, origine et anodisation | § 3.2 |
-| 9 | câble, par mètre posé | § 4.2 |
-| 10 | lecture endpoint ReCiPe | § 3.3, figure 8 |
-| 11 | CO₂ évité | § 3.4, tableau 6 |
-| 12 | transposition aux 54 îles, contrôle NASA POWER | § 3.6, figures 9 et 10, annexe S2 |
-| 13 | benchmark littérature harmonisé | § 2.9 et § 4.1, figure 6 |
-| 14 | CAPEX et LCOE | § 3.3, tableau 5 |
-| 15 | batterie de contrôles | — |
-| 16 | export des figures | — |
-
----
-
-## Conventions
-
-| | |
+| Module | Role |
 |---|---|
-| Base de fond | ecoinvent 3.11, system model **cut-off** |
-| Méthode | EF v3.1, 16 catégories midpoint |
-| Lecture secondaire | ReCiPe 2016 v1.03 endpoint (H), **non convertible** avec EF |
-| Unité fonctionnelle | 1 kWh net livré au réseau, sur 30 ans |
-| Référence | S2 (SH51, 51 % opaque) |
-| Dégradation | 0,35 %/an, garantie fabricant (retour relecteur, 06/10/2026) ; 0,50, 0,70 et 1,00 en scénario |
-| Disponibilité | 97 % en référence ; 100 % (productible reconstruit) en scénario |
-| Productible moyen | 1 009 kWh kWp⁻¹ an⁻¹ sur 30 ans (1 096 × 0,97 = 1 063 en première année) |
-| Câble d'export | alloué au prorata de la puissance crête (27,9 / 19,9 / 32,9 / 19,3 %) |
+| `config.py`, `projet.py`, `ecoinvent.py` | databases, impact methods, Brightway project, background datasets |
+| `parametres.py`, `modalites.py` | all model parameters (with units and distributions) and the field data of the four platforms |
+| `parasol_bridge.py`, `panneaux.py`, `onduleurs.py` | PV modules (from parasol_lca), micro-inverters and module wiring |
+| `structure.py`, `ancrage.py`, `cable.py` | aluminium/stainless structure and floats, mooring, shore connection cable (3D bathymetric length) |
+| `maintenance.py`, `repeteurs.py`, `transport.py`, `chantier.py`, `electricite.py` | cleaning, Wi-Fi repeaters, freight, installation and decommissioning, island grid mix |
+| `fin_de_vie.py` | end of life: landfill (baseline), export recycling (cut-off / closed loop), float incineration variants |
+| `systeme.py` | assembly of the full system and impact calculation per kWh |
+| `incertitude.py`, `sensibilite.py` | Monte Carlo propagation, Sobol indices (SALib), paired comparisons |
+| `resultats.py`, `endpoint.py`, `territoire.py`, `litterature.py`, `economie.py` | result tables and figures, ReCiPe endpoint, transposition to 54 islands, harmonised literature benchmark, CAPEX and LCOE |
+| `checks.py`, `tests.py` | consistency checks (34 tests, run at the end of the notebook) |
+| `brancher_chantier.py` | one-off patch kept for traceability; not used by the notebook |
 
-**Ce qui est tiré et ce qui ne l'est pas.** Cinquante paramètres sont tirés dans
-le Monte-Carlo. Quatre ne le sont pas — fin de vie, origine de l'aluminium, mix
-électrique de fabrication, gazole de manœuvre du chantier — parce que ce sont des
-**choix**, et qu'un choix n'a pas de loi de probabilité. Les tirer reviendrait à
-moyenner des options faites pour être comparées. Le détail est dans l'annexe S3
-de l'article et dans `parametres.py`.
-
----
-
-## Deux pièges, documentés parce qu'ils ont coûté du temps
-
-**Ne jamais lire une constante par `from X import CONST`.** Dans un paquet
-rechargé à chaud par `%autoreload`, cela fige la valeur au moment de l'import :
-le fichier source change, la valeur servie non. Même piège pour une valeur par
-défaut d'argument, évaluée une seule fois au `def`. On lit une constante **à
-travers son module**, à l'appel.
-
-**Ne jamais ajouter d'alias rétrocompatible après les définitions.** Un
-`ancien_nom = autre_fonction` placé en fin de fichier écrase silencieusement la
-fonction du même nom définie plus haut, sans la moindre erreur. Un avertissement
-est posé à l'endroit où l'un d'eux avait été laissé, dans `resultats.py`.
+The data of the 54 islands, the published values of the literature benchmark
+and the cost data are written in the modules themselves (`territoire.py`,
+`litterature.py`, `economie.py`), so the notebook needs no external input file
+besides the Brightway project.
 
 ---
 
-## Vérifier
+## Requirements
 
-`tests.tout(ctx, jeux, REF)` est la batterie complète, à la fin du carnet. En
-cours de route, `checks.Reference` fige le GWP de la configuration de référence
-dès la première cellule de résultat : toute cellule qui le recalcule s'y compare
-et lève une erreur en cas d'écart, plutôt que de laisser passer un chiffre faux.
+- Python 3.11 (brightway2 fails on older kernels with *unsupported pickle protocol: 5*);
+- the packages of `requirements.txt`;
+- a Brightway project containing **ecoinvent 3.11 cut-off**, the **EF v3.1**
+  methods and **ReCiPe 2016 v1.03 endpoint (H)**.
 
-Copie figée au 6 octobre 2026.
+ecoinvent is licensed and cannot be redistributed. The activities used are
+listed in the Supporting Information of the article, so that any licence holder
+can rebuild the model.
+
+## Running
+
+Open `ACV_main.ipynb` and run the cells in order. The notebook locates
+`acv_lagon/` by itself. A full run takes about thirty minutes, dominated by the
+Monte Carlo propagation (500 000 draws per configuration) and the transposition
+to the 54 islands; expensive cells carry a warning.
+
+| Notebook section | Article |
+|---|---|
+| 1–3 Initialisation, model, the four configurations | § 2.1–2.3, Tables 1 and 2 |
+| 4 Main result, degradation, availability, lifetime | § 3.2, Table 6 |
+| 5 Contribution by item, sixteen categories | § 3.1–3.2, Table 4, Figures 4 and 7 |
+| 6 Uncertainty and sensitivity (Monte Carlo, Sobol) | § 2.6, Figure 6, Appendix S3 |
+| 7 End of life | § 2.5 and § 3.5, Tables 3 and 5, Figure 11, Appendix S4 |
+| 8 Aluminium origin and anodising | § 3.2 and § 4.1 |
+| 9 Shore cable per metre laid | § 4 |
+| 10 ReCiPe 2016 (H) endpoint | § 3.1, Figure 5 |
+| 11 Avoided CO₂ and carbon payback | § 3.4, Table 9 |
+| 12 Transposition to the 54 islands, NASA POWER cross-check | § 2.8, Figures 9 and 10, Appendix S2 |
+| 13 Harmonised literature benchmark | § 2.9 and § 4.1, Table 7, Figure 8 |
+| 14 CAPEX and LCOE | § 2.7 and § 3.3, Table 8 |
+| 15 Consistency checks | — |
+| 16 Figure export | — |
+
+## Specific yield (`yield_reconstruction/`)
+
+The first-year specific yield used by the model (1 096 kWh kWp⁻¹ yr⁻¹ at full
+availability, `acv_lagon/parametres.py`) comes from the field telemetry of the
+demonstrator, reconstructed and corrected as described in Appendix S1. The
+scripts are provided; the telemetry they read is not (see below and
+`yield_reconstruction/README.md`).
+
+## Data availability
+
+- Life cycle inventory: Supporting Information of the article.
+- Raw production telemetry, daily production aggregates and on-site irradiance
+  measurements: held by CNRS, available from the corresponding author on
+  reasonable request.
+- ecoinvent 3.11: licensed, not redistributed.
+
+## How to cite
+
+Please cite the article above and this software archive:
+https://doi.org/10.5281/zenodo.23227896 (all versions; each release has its own
+version DOI). Citation metadata are in `CITATION.cff`.
+
+## Licence
+
+Apache License 2.0 — see `LICENSE`.
+
+Contact: Antoine Bossin, antoine.bossin@etu.minesparis.psl.eu

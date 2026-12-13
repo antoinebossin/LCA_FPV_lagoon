@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article below and this software archive."
+title: "LCA_FPV_lagoon: parameterised life cycle assessment model of a floating photovoltaic demonstrator on a coral lagoon (Raʻiātea, French Polynesia)"
+type: software
+version: 1.0.0
+date-released: 2026-12-13
+license: Apache-2.0
+repository-code: "https://github.com/antoinebossin/LCA_FPV_lagoon"
+authors:
+  - family-names: Bossin
+    given-names: Antoine
+    email: antoine.bossin@etu.minesparis.psl.eu
+    affiliation: "EPHE-UPVD-CNRS, PSL Research University, USR 3278 CRIOBE"
+keywords:
+  - life cycle assessment
+  - floating photovoltaics
+  - coral lagoon
+  - French Polynesia
+  - brightway2
+  - lca_algebraic
+preferred-citation:
+  type: article
+  title: "Beyond the carbon footprint: the first life cycle assessment of a floating photovoltaic demonstrator on a coral lagoon"
+  authors:
+    - family-names: Bossin
+      given-names: Antoine
+    - family-names: Cue Gonzalez
+      given-names: Alejandra
+    - family-names: Marchand-Lasserre
+      given-names: Mathilde
+    - family-names: Drahi
+      given-names: Etienne
+    - family-names: Planes
+      given-names: Serge
+    - family-names: Adgé
+      given-names: Mathieu
+  journal: "Sustainable Energy Technologies and Assessments"
+  year: 2026
+  notes: "Submitted"
