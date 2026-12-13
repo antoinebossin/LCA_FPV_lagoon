@@ -227,14 +227,16 @@ de tri du scénario recyclage réutilise exactement la même mécanique.
 ════════════════════════════════════════════════════════════════════════════
 D'OÙ VIENNENT LES MASSES ? (commentaire 5 du reviewer)
 
-  masse enfouie d'une matière k    = m_panneaux_kg × COMPO[k]
-  masse recyclée d'une matière k   = m_panneaux_kg × COMPO[k] × RECUP[k]
+  masse enfouie d'une matière k    = m_k (composition du module FABRIQUÉ,
+                                     cf. `_composition`, depuis le 01/12/2026)
+  masse recyclée d'une matière k   = m_k × RECUP[k]
   crédit (closed-loop uniquement)  = masse recyclée × SUBST[k]
 
 * `m_panneaux_kg` = nombre de modules × masse unitaire des fiches CS Wismar
   (26,0 kg pour le Diamond M108, 22,0 kg pour les Excellent M54/M32) ;
-* `COMPO` = composition massique d'un module bi-verre c-Si (Phénix NZ,
-  Latunussa et al. 2016 « FRELP », IEA-PVPS T12) ;
+* `m_k` = masses calculées sur les grandeurs de la fabrication (surface,
+  épaisseur de verre, part du cadre, packing des cellules) ; `COMPO` n'est
+  plus que la composition de référence de S2, pour les impressions ;
 * `RECUP` = taux de récupération annoncés par le recycleur (Phénix,
   « jusqu'à 98 % ») ;
 * `SUBST` = facteur de qualité de substitution (downcycling). ⚠ La closed-loop
@@ -256,6 +258,7 @@ import lca_algebraic as agb
 
 from . import config
 from .parametres import U
+from .modalites import DONNEES as _DONNEES, EPAISSEUR_VERRE_MM, PART_CADRE_ALU
 
 NOM_ENFOUISSEMENT = config.nom("[EoL] filiere actuelle (Polynesie)")
 NOM_RECYCLAGE_CUTOFF = config.nom("[EoL] recyclage NZ - cut-off")
@@ -375,41 +378,115 @@ lagon corallien, renouvelés tous les 20 ans. Le chiffre carbone ne le dira pas
 """
 
 # ── Hypothèses (toutes documentées, toutes modifiables ici) ────────────────
-COMPO = {              # fraction massique d'un module bi-verre c-Si (somme = 1)
-    "verre": 0.75,     # 2 vitres
-    "aluminium": 0.10,  # cadre
-    "polymeres": 0.06,  # EVA + boîte de jonction (non recyclés)
-    "silicium": 0.04,   # cellules
+# ══════════════════════════════════════════════════════════════════════════
+# COMPOSITION DES MODULES — DÉRIVÉE DE L'INVENTAIRE DE FABRICATION (01/12/2026)
+#
+# Jusqu'ici la fin de vie appliquait une composition GÉNÉRIQUE de module
+# bi-verre (verre 75 %, cadre 10 %, polymères 6 %, silicium 4 %, « autres »
+# 3,84 %) à la masse fiche, identique pour les quatre configurations. Elle ne
+# décrivait pas le module FABRIQUÉ dans le modèle :
+#   * silicium 4 % contre ≈ 2,5 % dans l'inventaire parasol des modules opaques,
+#     et bien moins pour les semi-transparents (packing 0,46 à 0,77) — jusqu'à
+#     trois fois trop de silicium mis au rebut pour SH51-UV ;
+#   * polymères 6 % contre ≈ 12 % fabriqués (EVA, feuille PET, boîte de jonction
+#     en PA chargé verre, silicone) ;
+#   * une fraction « autres » sans contrepartie à la fabrication.
+# Le Tableau 2 de l'article décrivait, lui, le module fabriqué : les deux bouts
+# du cycle de vie ne parlaient pas du même objet.
+#
+# Les masses sont désormais calculées À PARTIR DES MÊMES GRANDEURS que la
+# fabrication, configuration par configuration :
+#   verre      = épaisseur (modalites.EPAISSEUR_VERRE_MM) × 2,5 kg/m²/mm × surface
+#   cadre alu  = PART_CADRE_ALU × masse des modules (= cadre_alu_surfacique × surface)
+#   polymères  = EVA + PET + PA-GF + silicone, par m² de module, relus dans
+#                l'inventaire parasol (sortie de checks.verifier_masse_panneaux)
+#   silicium   = packing_cellules × surface × épaisseur de wafer × 2 330 kg/m³
+#   métaux     = cuivre, argent, plomb, étain en fraction de la masse fiche
+#                (rubans, métallisation, soudures ; IEA-PVPS T12-12:2017)
+# La surface est celle de la fabrication : p_install_kwc / rendement_module.
+#
+# ⚠ Conséquence assumée : la masse mise au rebut est celle de l'inventaire de
+# fabrication (≈ 543 kg pour S2), pas la masse fiche (520 kg). Les ~4 %
+# d'écart sont ceux que `checks.verifier_masse_panneaux` mesure déjà entre
+# parasol et la fiche CS Wismar ; on les assume plutôt que de les cacher dans
+# une fraction de bouclage.
+# ⚠ La feuille arrière PET (0,37 kg/m²) est comptée parce que la FABRICATION
+# parasol la compte, alors que les modules CS Wismar sont bi-verre. Si on la
+# retire un jour de la fabrication, la retirer ici aussi (une seule ligne).
+# ══════════════════════════════════════════════════════════════════════════
+KG_VERRE_PAR_M2_PAR_MM = 2.5           # verre sodocalcique, 2 500 kg/m³
+KG_POLYMERES_PAR_M2 = {                # par m² de module, inventaire parasol
+    "EVA": 1.000,
+    "PET, feuille arrière": 0.371,
+    "PA chargé verre, boîte de jonction": 0.188,
+    "silicone": 0.122,
+}
+EPAISSEUR_WAFER_M = 160e-6             # défaut parasol (wafer_thickness)
+RHO_SILICIUM_KG_M3 = 2330.0
+KG_SILICIUM_PAR_M2_CELLULE = EPAISSEUR_WAFER_M * RHO_SILICIUM_KG_M3   # 0,373
+PARTS_METAUX = {                       # fraction de la masse fiche des modules
     "cuivre": 0.010,    # rubans + connecteurs
     "argent": 0.0005,   # métallisation
-    # ── Plomb et étain SORTIS du fourre-tout « autres » (05/10/2026) ──────
-    # Fractions reprises de IEA-PVPS T12-12:2017 (Wambach & Heath, « Life
-    # Cycle Inventory of Current Photovoltaic Module Recycling »), Table 2
-    # p. 12, composition d'un module standard 60 cellules : Pb 0,033 g/Wp
-    # = 0,04 % de la masse, Sn 0,056 g/Wp = 0,07 %.
-    #
-    # POURQUOI ÇA COMPTE MALGRÉ DES MASSES DÉRISOIRES (0,21 kg de plomb et
-    # 0,36 kg d'étain pour 520 kg de modules) : la toxicité ne suit pas la
-    # masse. Les facteurs de caractérisation du plomb en toxicité humaine et
-    # en écotoxicité sont supérieurs de plusieurs ordres de grandeur à ceux de
-    # l'aluminium. Laisser 0,21 kg de plomb dans un poste « divers » routé sur
-    # une décharge d'aluminium, c'est rendre invisible le seul métal vraiment
-    # toxique du module.
-    #
-    # ⚠ CE QUE CE CHIFFRE N'EST PAS. La Table 2 décrit un module de 2013. Les
-    # modules récents réduisent ou suppriment le plomb des soudures, et les
-    # modules CS de Wismar n'ont PAS été vérifiés sur ce point. 0,04 % est donc
-    # un MAJORANT plausible en attendant une déclaration fournisseur, à
-    # demander avec le reste de la traçabilité. Si la réponse est « sans
-    # plomb », cette ligne tombe à 0 et c'est un résultat en soi.
-    #
-    # Les deux fractions sont PRÉLEVÉES sur « autres » (0,0395 -> 0,0384) : la
-    # composition n'est pas rebasée sur la table IEA, aucune autre ligne ne
-    # bouge, et la somme reste exactement 1. Un seul changement à la fois.
-    "plomb": 0.0004,    # soudures des rubans d'interconnexion
-    "etain": 0.0007,    # soudures, idem
-    "autres": 0.0384,   # colles, encapsulant de boîte de jonction, divers
+    # Plomb et étain : IEA-PVPS T12-12:2017 (Wambach), Table 2 p. 12, module
+    # standard 60 cellules : Pb 0,033 g/Wp = 0,04 % de la masse, Sn 0,056 g/Wp
+    # = 0,07 %. ⚠ La table décrit un module de 2013 : MAJORANT plausible tant
+    # que CS Wismar n'a pas déclaré ses soudures. Le plomb est isolé parce que
+    # sa toxicité ne suit pas sa masse (cf. note du 05/10/2026).
+    "plomb": 0.0004,
+    "etain": 0.0007,
 }
+
+
+def _composition(surface, packing, m_panneaux, u_kg_m2=1.0) -> dict:
+    """Masses des fractions des modules d'UNE plateforme (kg).
+
+    Fonctionne aussi bien sur des expressions lca_algebraic (fin de vie du
+    modèle) que sur des nombres (tableaux) : c'est la MÊME formule.
+    """
+    m = {
+        "verre": EPAISSEUR_VERRE_MM * KG_VERRE_PAR_M2_PAR_MM * surface * u_kg_m2,
+        "aluminium": PART_CADRE_ALU * m_panneaux,
+        "polymeres": sum(KG_POLYMERES_PAR_M2.values()) * surface * u_kg_m2,
+        "silicium": KG_SILICIUM_PAR_M2_CELLULE * packing * surface * u_kg_m2,
+    }
+    m.update({k: f * m_panneaux for k, f in PARTS_METAUX.items()})
+    return m
+
+
+def composition_modules(valeurs) -> dict:
+    """Masses des fractions des modules pour un jeu de paramètres (kg).
+
+    >>> fin_de_vie.composition_modules(jeux[REF])
+    """
+    surface = float(valeurs["p_install_kwc"]) / float(valeurs["rendement_module"])
+    return _composition(surface, float(valeurs["packing_cellules"]),
+                        float(valeurs["m_panneaux_kg"]))
+
+
+def tableau_composition(jeux):
+    """Composition des modules des quatre configurations, en kg et en %."""
+    import pandas as pd
+    lignes = {}
+    for libelle, valeurs in jeux.items():
+        code = _DONNEES.get(libelle, {}).get("code", libelle)
+        m = composition_modules(valeurs)
+        total = sum(m.values())
+        ligne = {f"{k} (kg)": v for k, v in m.items()}
+        ligne.update({f"{k} (%)": v / total * 100 for k, v in m.items()})
+        ligne["total (kg)"] = total
+        ligne["fiche (kg)"] = float(valeurs["m_panneaux_kg"])
+        ligne["écart / fiche (%)"] = (total / float(valeurs["m_panneaux_kg"]) - 1) * 100
+        lignes[code] = ligne
+    return pd.DataFrame(lignes).T
+
+
+# Composition de RÉFÉRENCE (S2, SH51), en fractions : sert aux impressions et
+# aux tests. Les masses du modèle, elles, viennent de `_composition`.
+_REF = next(d for d in _DONNEES.values() if d["code"] == "SH51")
+_m_ref = _composition(_REF["kwc"] / _REF["rendement"],
+                      _REF["n_cellules"] * _REF["aire_cellule"] / _REF["surface_module"],
+                      _REF["n_modules"] * _REF["masse_module"])
+COMPO = {k: v / sum(_m_ref.values()) for k, v in _m_ref.items()}
 
 RECUP = {              # taux de récupération annoncés par le recycleur
     "verre": 0.95, "aluminium": 0.95, "polymeres": 0.00,
@@ -525,7 +602,21 @@ DIST_EXPORT_KM = {"nz": DIST_NZ_KM, "france": DIST_FRANCE_KM, "local": 0.0}
 KWH_DEMANTELEMENT_PAR_T = 250.0  # dépose cadre + JB, délamination, tri mécanique
                                  # → AVANT le point de substitution, donc porté
                                  #   par le détenteur du déchet dans LES DEUX
-                                 #   modèles (ordre de grandeur FRELP).
+                                 #   modèles.
+                                 # SOURCE / STATUT : hypothèse CONSERVATRICE.
+                                 #   250 = borne haute du paramètre parasol
+                                 #   `electricity_consumption_for_recycling`
+                                 #   (défaut 50, plage 0–250 kWh/t), et dans la
+                                 #   fourchette 130–300 kWh/t de Mulazzani,
+                                 #   Eleftheriadis & Leva (2022), Energies
+                                 #   15(22), 8419, doi:10.3390/en15228419.
+                                 #   ATTENTION : cette fourchette couvre la
+                                 #   chaîne complète (délamination, recyclage
+                                 #   des cellules, purification Si). La seule
+                                 #   partie mécanique de FRELP serait de
+                                 #   ~50 kWh/t (élec.) selon le même article.
+                                 #   Valeur gardée pour ne pas bouger les
+                                 #   chiffres publiés ; effet < 0,2 gCO2e/kWh.
 KWH_AFFINAGE_PAR_T = 0.0         # etching du silicium, purification du verre
                                  # → APRÈS le point de substitution : exclu en
                                  #   cut-off, inclus en closed-loop. Laissé à 0
@@ -645,7 +736,7 @@ def construire(ctx):
 
     print(f"  fin de vie : SYSTÈME ENTIER (modules + structure + flotteurs + "
           f"ancrage + câble + onduleurs)")
-    print(f"    modules seuls : récupération moyenne {TAUX_RECUP_MOYEN*100:.1f} % "
+    print(f"    modules seuls (composition S2) : récupération moyenne {TAUX_RECUP_MOYEN*100:.1f} % "
           f"| refus {FRACTION_REFUS*100:.1f} %")
     # On imprime le routage de la RÉFÉRENCE, pas le dictionnaire brut : depuis
     # le 01/10/2026 la destination d'une matière dépend du scénario, et afficher
@@ -796,7 +887,9 @@ def matieres(ctx) -> dict:
     from . import ancrage, cable, onduleurs, structure, systeme
 
     p = ctx.p
-    m = {k: p.m_panneaux_kg * COMPO[k] for k in COMPO}      # modules
+    from . import panneaux
+    m = _composition(panneaux.surface_modules(ctx), p.packing_cellules,   # modules
+                     p.m_panneaux_kg, U("kg/m**2"))
 
     s = structure.masses(ctx)                                # structure
     m["aluminium"] = m.get("aluminium", 0) + s["aluminium"]
@@ -1070,7 +1163,8 @@ def bilan_systeme(ctx, valeurs, modules_exportes=False, crediter=False) -> dict:
     return lignes
 
 
-def masses_recyclees(m_panneaux_kg: float, n_modules: int = None) -> dict:
+def masses_recyclees(m_panneaux_kg: float, n_modules: int = None,
+                     valeurs: dict = None) -> dict:
     """Détail matière par matière : masse enfouie, récupérée, créditée.
 
     ⚠ `m_panneaux_kg` est la masse de TOUS LES MODULES D'UNE PLATEFORME, pas
@@ -1083,12 +1177,21 @@ def masses_recyclees(m_panneaux_kg: float, n_modules: int = None) -> dict:
     >>> fin_de_vie.masses_recyclees(jeux[REF]["m_panneaux_kg"],
     ...                             jeux[REF]["n_modules"])
     """
+    # Depuis le 01/12/2026 : composition de la configuration si `valeurs` est
+    # fourni (c'est ce que le modèle met au rebut), sinon celle de S2 rapportée
+    # à `m_panneaux_kg`.
+    if valeurs is not None:
+        entrants = composition_modules(valeurs)
+    else:
+        # masse fabriquée / masse fiche de S2 (≈ 1,04), appliquée à m_panneaux_kg
+        ratio = sum(_m_ref.values()) / (_REF["n_modules"] * _REF["masse_module"])
+        entrants = {k: m_panneaux_kg * ratio * COMPO[k] for k in COMPO}
+    total = sum(entrants.values())
     lignes = {}
-    for matiere in COMPO:
-        entrant = m_panneaux_kg * COMPO[matiere]
+    for matiere, entrant in entrants.items():
         recupere = entrant * RECUP[matiere]
         ligne = {
-            "part massique (%)": COMPO[matiere] * 100,
+            "part massique (%)": entrant / total * 100,
             "plateforme (kg)": entrant,
         }
         if n_modules:

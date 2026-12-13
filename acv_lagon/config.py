@@ -36,6 +36,13 @@ def nom(suffixe: str) -> str:
 # aucune analyse de contribution maison (fonctionnalité native lca_algebraic).
 AXE = "phase"
 
+# Titres intégrés aux figures. Désactivés pour l'article (26/11/2026) : les
+# légendes sont placées SOUS les figures dans le manuscrit et portent toute
+# l'explication ; un titre dans l'image la répéterait. Passer à True pour
+# retrouver les titres (rapports, présentations). Un `titre=` explicite est
+# toujours affiché.
+TITRES_FIGURES = False
+
 PHASES = [
     "Panneaux",
     "Onduleurs",

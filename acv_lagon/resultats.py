@@ -680,10 +680,12 @@ def figure_barres_100(df_contrib=None, titre=None, ordre=None, *,
     poignees, etiquettes = axes[0].get_legend_handles_labels()
     fig.legend(poignees, etiquettes, loc="center left",
                bbox_to_anchor=(1.0, 0.5), fontsize=9, frameon=False)
-    fig.suptitle(titre or "Contribution by item — 16 EF v3.1 categories\n"
-                          "(100 % stacked bars, FU: 1 kWh delivered)",
-                 fontsize=12.5, weight="bold")
-    plt.tight_layout(rect=(0, 0, 1, 0.96 if n > 1 else 0.93))
+    avec_titre = bool(titre) or config.TITRES_FIGURES
+    if avec_titre:
+        fig.suptitle(titre or "Contribution by item — 16 EF v3.1 categories\n"
+                              "(100 % stacked bars, FU: 1 kWh delivered)",
+                     fontsize=12.5, weight="bold")
+    plt.tight_layout(rect=(0, 0, 1, (0.96 if n > 1 else 0.93) if avec_titre else 1))
     return fig
 
 
@@ -712,7 +714,7 @@ def figure_barres_100(df_contrib=None, titre=None, ordre=None, *,
 # pour les LÉGENDES uniquement. Les colonnes des tableaux gardent leurs noms
 # français, pour ne pas casser comparer_fin_de_vie() ni les cellules du notebook.
 LIBELLES_SCENARIOS_EN = {
-    "enfouissement": "Local landfill (French Polynesia)",
+    "enfouissement": "Baseline scenario: local landfill (French Polynesia)",
     "recyclage_cutoff": "NZ recycling — cut-off",
     "recyclage_closed_loop": "NZ recycling — closed-loop (credits)",
 }
@@ -1051,12 +1053,14 @@ def figure_contribution_postes(ctx, jeux, methode=None, n_sous=1, ncols=2,
     for ax in axes[max(0, n - ncols):n]:
         ax.set_xlabel(f"{unite} CO₂-eq / kWh")
 
-    fig.suptitle(titre or
-                 "Contribution by item — the four configurations\n"
-                 "light bar = item · nested dark bar = leading contributor · "
-                 "FU: 1 kWh delivered",
-                 fontsize=12.5, weight="bold")
-    plt.tight_layout(rect=(0, 0, 1, 0.96))
+    avec_titre = bool(titre) or config.TITRES_FIGURES
+    if avec_titre:
+        fig.suptitle(titre or
+                     "Contribution by item — the four configurations\n"
+                     "light bar = item · nested dark bar = leading contributor · "
+                     "FU: 1 kWh delivered",
+                     fontsize=12.5, weight="bold")
+    plt.tight_layout(rect=(0, 0, 1, 0.96 if avec_titre else 1))
     return fig
 
 
@@ -2532,9 +2536,9 @@ def figure_fin_de_vie_diptyque(ctx, jeux, modalite_detail="SH51",
     ax_b.set_xticks(xb)
     ax_b.set_xticklabels([LIBELLES_CATEGORIES.get(c, c) for c in ordre_cat],
                          fontsize=8.5)
-    ax_b.set_ylabel("% of landfill baseline (= 100)")
+    ax_b.set_ylabel("% of baseline scenario (= 100)")
     code_ref = modalites.DONNEES.get(ref_mod, {}).get("code", str(ref_mod))
-    ax_b.set_title(f"B — {code_ref}, impacts normalised to landfill",
+    ax_b.set_title(f"B — {code_ref}, impacts normalised to the baseline scenario",
                    fontsize=11, weight="bold", loc="left")
 
     for ax in (ax_a, ax_b):
@@ -2734,7 +2738,9 @@ def figure_camembert(ctx, valeurs, methode=None, titre=None, unite="g",
 
     detail = sous_contributions(ctx, valeurs, methode)
 
-    fig, ax = plt.subplots(figsize=(9.5, 8.4),
+    # 26/11/2026 : figure agrandie et polices relevées (lisibilité dans
+    # l'article, demande d'Antoine) ; chaque part affiche son pourcentage.
+    fig, ax = plt.subplots(figsize=(11.5, 10.5),
                            subplot_kw=dict(projection="polar"))
     ax.set_theta_zero_location("N")
     ax.set_theta_direction(-1)
@@ -2758,7 +2764,7 @@ def figure_camembert(ctx, valeurs, methode=None, titre=None, unite="g",
             etiquettes.append(_texte_radial(
                 ax, np.rad2deg(angle + etendue / 2),
                 (R_INT[0] + R_INT[1]) / 2,
-                f"{nom}  {valeur:.1f} {unite}", 8.5, "white"))
+                f"{nom}  {part:.0f} %", 12, "white"))
             epaisseurs.append(R_INT[1] - R_INT[0])
             rayons.append((R_INT[0] + R_INT[1]) / 2)
             ouvertures.append(etendue)
@@ -2791,7 +2797,7 @@ def figure_camembert(ctx, valeurs, methode=None, titre=None, unite="g",
                 etiquettes.append(_texte_radial(
                     ax, np.rad2deg(a2 + e2 / 2),
                     (R_EXT[0] + R_EXT[1]) / 2,
-                    f"{flux} {float(v):.1f}", 7.5, "#222222"))
+                    f"{flux} {float(v) / total * 100:.0f} %", 10, "#222222"))
                 epaisseurs.append(R_EXT[1] - R_EXT[0])
                 rayons.append((R_EXT[0] + R_EXT[1]) / 2)
                 ouvertures.append(e2)
@@ -2800,18 +2806,25 @@ def figure_camembert(ctx, valeurs, methode=None, titre=None, unite="g",
 
     ax.set_ylim(0, R_EXT[1])
     ax.text(0, 0, f"{total:.0f} {unite} CO₂-eq\nper kWh", ha="center",
-            va="center", fontsize=13, weight="bold", zorder=5)
-    fig.suptitle(titre or "Contribution by item and by material\n"
-                 "inner ring: life cycle item · outer ring: its material flows",
-                 fontsize=12, weight="bold", y=0.97)
-    fig.text(0.5, 0.025,
-             f"Outer-ring flows below {seuil_externe:.1f} % of the total are "
-             f"pooled as \u00ab Rest \u00bb. Slices too narrow to carry a "
-             f"legible label are drawn unlabelled; their values are given in "
-             f"the text.",
-             ha="center", fontsize=7.5, color="#555555")
-    fig.tight_layout(rect=(0, 0.04, 1, 0.94))
-    rognees = _ajuster_aux_anneaux(fig, ax, etiquettes, epaisseurs)
+            va="center", fontsize=17, weight="bold", zorder=5)
+    # Titre et note de bas de figure : la légende de l'article (Figure 7)
+    # les porte déjà ; ils ne reviennent que si on les demande.
+    avec_titre = bool(titre) or config.TITRES_FIGURES
+    if avec_titre:
+        fig.suptitle(titre or "Contribution by item and by material\n"
+                     "inner ring: life cycle item · outer ring: its material flows",
+                     fontsize=12, weight="bold", y=0.97)
+        fig.text(0.5, 0.025,
+                 f"Outer-ring flows below {seuil_externe:.1f} % of the total are "
+                 f"pooled as \u00ab Rest \u00bb. Slices too narrow to carry a "
+                 f"legible label are drawn unlabelled; their values are given in "
+                 f"the text.",
+                 ha="center", fontsize=7.5, color="#555555")
+        fig.tight_layout(rect=(0, 0.04, 1, 0.94))
+    else:
+        fig.tight_layout()
+    rognees = _ajuster_aux_anneaux(fig, ax, etiquettes, epaisseurs,
+                                   taille_mini=8.0)
     retires = _retirer_trop_etroites(fig, ax, etiquettes, rayons, ouvertures)
     if verbeux:
         print(f"  camembert : {len(postes)} postes, total {total:.1f} {unite}/kWh"

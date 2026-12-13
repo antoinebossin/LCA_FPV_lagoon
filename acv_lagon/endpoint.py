@@ -357,7 +357,9 @@ def figure(ctx, jeux, titre=None, verbeux=True):
     """
     return resultats.figure_barres_100(
         contributions=parts(ctx, jeux, verbeux=verbeux),
-        titre=titre or ("ReCiPe 2016 endpoint (H) — three areas of protection\n"
-                        "secondary reading, in parallel with the EF v3.1 "
-                        "midpoint results"),
+        # Titre seulement s'il est demandé (config.TITRES_FIGURES, 26/11/2026) :
+        # dans l'article la légende de la figure 5 le remplace.
+        titre=titre or (("ReCiPe 2016 endpoint (H) — three areas of protection\n"
+                         "secondary reading, in parallel with the EF v3.1 "
+                         "midpoint results") if config.TITRES_FIGURES else None),
         verbeux=verbeux)

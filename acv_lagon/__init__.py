@@ -29,6 +29,8 @@ Organisation (un fichier = une responsabilité) :
     modalites.py        données terrain des 4 plateformes
     checks.py           garde-fous
     resultats.py        tableaux, figures, sensibilité
+    sensibilite.py      indices de Sobol (S1, ST) des 4 configurations,
+                        tirages appariés — réponse à « d'où vient la variance »
 
     endpoint.py         lecture ReCiPe 2016 endpoint (H) — SECONDAIRE, en
                         parallèle du midpoint EF v3.1, jamais à sa place.

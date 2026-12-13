@@ -1449,9 +1449,10 @@ def figure_carte(tab: pd.DataFrame, titre=None, annoter=None,
         sous_titre += ("\nBackground: solar resource interpolated between the "
                        "islands (Gaussian kernel, "
                        f"{portee_fond_deg:.0f}° — reconstructed, not measured)")
-    ax.set_title(titre or
-                 "Territorial transposition — 54 inhabited islands of "
-                 "French Polynesia\n" + sous_titre, fontsize=10)
+    if titre or config.TITRES_FIGURES:
+        ax.set_title(titre or
+                     "Territorial transposition — 54 inhabited islands of "
+                     "French Polynesia\n" + sous_titre, fontsize=10)
 
     # Plus de légende de taille : tous les marqueurs ont la même aire, il n'y
     # a donc rien à décoder. Le coin inférieur gauche est rendu à la carte.
@@ -1592,8 +1593,9 @@ def figure_compromis(tab: pd.DataFrame, titre=None, n_etiquettes=None,
 
     ax.set_xlabel("GWP100 of the delivered kWh (g CO₂-eq / kWh)")
     ax.set_ylabel("Net avoided emissions (t CO₂-eq / year)")
-    ax.set_title(titre or
-                 "Footprint of the kWh vs. emissions avoided — by host island")
+    if titre or config.TITRES_FIGURES:
+        ax.set_title(titre or
+                     "Footprint of the kWh vs. emissions avoided — by host island")
     poignees, labels = _legende_archipels(tab)
     ax.legend(poignees, labels, fontsize=8)
     ax.grid(ls=":", alpha=0.4)

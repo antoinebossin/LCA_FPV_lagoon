@@ -726,8 +726,10 @@ def figure_intensite(tab: pd.DataFrame, article_seulement=True, titre=None):
     ax.set_ylim(len(donnees) - 0.5, -0.5)
     ax.set_xlim(0, float(donnees["Intensité structurelle kg CO₂/kWc"].max()) * 1.16)
     ax.set_xlabel("Embodied carbon (kg CO₂-eq per kWp installed)")
-    ax.set_title(titre or "Embodied carbon per installed kWp, "
-                          "independent of the solar resource")
+    from . import config
+    if titre or config.TITRES_FIGURES:
+        ax.set_title(titre or "Embodied carbon per installed kWp, "
+                              "independent of the solar resource")
     ax.grid(axis="x", ls=":", alpha=0.5)
     ax.set_axisbelow(True)
     for cote in ("top", "right"):
@@ -737,7 +739,9 @@ def figure_intensite(tab: pd.DataFrame, article_seulement=True, titre=None):
                 for cle in CATEGORIES if cle in set(donnees["categorie"])]
     labels = [libelle for cle, libelle in CATEGORIES.items()
               if cle in set(donnees["categorie"])]
-    ax.legend(poignees, labels, fontsize=8.5, loc="lower right", frameon=False)
+    # Légende en haut à droite (14/11/2026) : en bas elle recouvrait la barre
+    # et l'étiquette de Frehner ; en haut les barres sont courtes, la zone est libre.
+    ax.legend(poignees, labels, fontsize=8.5, loc="upper right", frameon=False)
     plt.tight_layout()
     return fig
 

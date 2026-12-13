@@ -83,6 +83,34 @@ def t_masse_module(ctx, jeux):
     return r.ok(f"pire écart {signe*100:+.1f} % ({libelle})")
 
 
+def t_composition_fabrication(ctx, jeux):
+    """La fin de vie met au rebut le module FABRIQUÉ (01/12/2026).
+
+    Compare, module par module, verre + cadre + polymères de la fin de vie
+    (`fin_de_vie.composition_modules`) à la masse implicite de l'inventaire
+    parasol (`panneaux.masse_module_implicite`, qui exclut les cellules et les
+    métaux, évalués par m² de cellule). Les deux doivent coïncider à quelques
+    pour cent près : sinon la fin de vie a recommencé à décrire un autre module.
+    """
+    r = _R("fin de vie == module fabriqué")
+    pires = []
+    for libelle, valeurs in jeux.items():
+        kg_m2, _ = panneaux.masse_module_implicite(ctx, valeurs)
+        if kg_m2 <= 0:
+            return r.ignore("masse implicite non évaluable")
+        surface = DONNEES.get(libelle, {}).get("surface_module", 1.99)
+        fabrique = kg_m2 * surface
+        m = fin_de_vie.composition_modules(valeurs)
+        rebut = (m["verre"] + m["aluminium"] + m["polymeres"]) / float(valeurs["n_modules"])
+        ecart = (rebut - fabrique) / fabrique
+        pires.append((abs(ecart), libelle, ecart))
+    pires.sort(reverse=True)
+    pire, libelle, signe = pires[0]
+    if pire > 0.05:
+        return r.echec(f"{libelle} : {signe*100:+.1f} % (> 5 %)")
+    return r.ok(f"pire écart {signe*100:+.1f} % ({libelle})")
+
+
 def t_masse_systeme(ctx, jeux):
     """`m_systeme_t` == somme des masses effectivement décrites dans le modèle.
 
@@ -994,6 +1022,7 @@ def tout(ctx, jeux, ref=None, verbeux=True):
     plan = [
         (t_composition_somme, ()),
         (t_masse_module, (ctx, jeux)),
+        (t_composition_fabrication, (ctx, jeux)),
         (t_masse_systeme, (ctx, jeux)),
         (t_contribution_exacte, (ctx, valeurs)),
         (t_axe_non_attribue, (ctx, valeurs)),

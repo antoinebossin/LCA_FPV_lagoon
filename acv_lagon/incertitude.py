@@ -119,6 +119,15 @@ PARAMS_FIGES = (
     # Longueur RELEVÉE au décamètre (60 m enterrés), comme les dénombrements
     # ci-dessus : connue, donc figée. Cf. parametres.py.
     "dist_cable_terre_m",
+    # Sciage des wafers (parasol) : BOOLÉEN, 1 = fil diamanté, 0 = boue SiC,
+    # déclaré par parasol avec une loi LINEAR. Le tirage le mettait à 0 une
+    # fois sur deux alors que le nominal vaut 1 : la moitié des tirages
+    # supposait un procédé abandonné par l'industrie. C'est un CHOIX DE
+    # TECHNOLOGIE, pas une incertitude — même défaut que `duree_vie_an`
+    # (nominal au bord de sa loi, médiane poussée au-dessus du nominal).
+    # Mesuré le 30/11/2026 par `sensibilite.sobol` : il portait 13–18 % de la
+    # variance et la moitié de l'écart médiane/nominal (+5 % → +2 %).
+    "diamond_wiring",
 )
 
 # Masses propres à chaque configuration : loi déclarée, recentrée sur la
@@ -367,11 +376,12 @@ def figure_incertitude(echs, tab=None, titre=None):
     ax.set_xticks(range(1, len(series) + 1))
     ax.set_xticklabels(codes, fontsize=9.5)
     ax.set_ylabel("GWP100 (g CO₂-eq / kWh)")
-    ax.set_title(titre or
-                 f"Parameter uncertainty — {len(series[0])} Monte-Carlo runs "
-                 f"per configuration\n"
-                 "bar = 5th–95th percentile, dot = median, "
-                 "horizontal rule = deterministic result")
+    if titre or config.TITRES_FIGURES:
+        ax.set_title(titre or
+                     f"Parameter uncertainty — {len(series[0])} Monte-Carlo runs "
+                     f"per configuration\n"
+                     "bar = 5th–95th percentile, dot = median, "
+                     "horizontal rule = deterministic result")
     ax.grid(axis="y", ls=":", alpha=0.5)
     ax.set_axisbelow(True)
     for cote in ("top", "right"):
